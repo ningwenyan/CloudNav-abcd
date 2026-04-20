@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Search, Plus, Upload, Moon, Sun, Menu, 
-  Trash2, Edit2, Loader2, Cloud, CheckCircle2, AlertCircle,
+  Trash2, Edit2, Loader2, Cloud, CheckCircle2, AlertCircle, Info,
   Pin, Settings, Lock, CloudCog, Github, GitFork, GripVertical, Save, CheckSquare, LogOut, ExternalLink, X
 } from 'lucide-react';
 import {
@@ -523,13 +523,6 @@ function App() {
             if (authRes.ok) {
                 const authData = await authRes.json();
                 setRequiresAuth(authData.requiresAuth);
-                
-                // 如果需要认证但用户未登录，则不获取数据
-                if (authData.requiresAuth && !savedToken) {
-                    setIsCheckingAuth(false);
-                    setIsAuthOpen(true);
-                    return;
-                }
             }
         } catch (e) {
             console.warn("Failed to check auth requirement.", e);
@@ -966,6 +959,7 @@ function App() {
   };
 
   const handleImportConfirm = (newLinks: LinkItem[], newCategories: Category[]) => {
+    if (!authToken) { setIsAuthOpen(true); return; }
       // Merge categories: Avoid duplicate names/IDs
       const mergedCategories = [...categories];
       
@@ -1225,6 +1219,7 @@ function App() {
   };
 
   const handleSaveAIConfig = async (config: AIConfig, newSiteSettings?: any) => {
+    if (!authToken) { setIsAuthOpen(true); return; }
       setAiConfig(config);
       localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(config));
       
@@ -1279,6 +1274,7 @@ function App() {
   };
 
   const handleRestoreAIConfig = async (config: AIConfig) => {
+    if (!authToken) { setIsAuthOpen(true); return; }
       setAiConfig(config);
       localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(config));
       
@@ -1357,6 +1353,7 @@ function App() {
 
   // --- WebDAV Config ---
   const handleSaveWebDavConfig = (config: WebDavConfig) => {
+    if (!authToken) { setIsAuthOpen(true); return; }
       setWebDavConfig(config);
       localStorage.setItem(WEBDAV_CONFIG_KEY, JSON.stringify(config));
   };
@@ -1663,6 +1660,7 @@ function App() {
   };
 
   const handleRestoreBackup = (restoredLinks: LinkItem[], restoredCategories: Category[]) => {
+    if (!authToken) { setIsAuthOpen(true); return; }
       updateData(restoredLinks, restoredCategories);
       setIsBackupModalOpen(false);
   };
@@ -1965,29 +1963,8 @@ function App() {
 
   return (
     <div className="flex h-screen overflow-hidden text-slate-900 dark:text-slate-50">
-      {/* 认证遮罩层 - 当需要认证时显示 */}
-      {requiresAuth && !authToken && (
-        <div className="fixed inset-0 z-50 bg-white dark:bg-slate-900 flex items-center justify-center">
-          <div className="w-full max-w-md p-6">
-            <div className="text-center mb-8">
-              <div className="mx-auto w-16 h-16 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center mb-4">
-                <Lock className="w-8 h-8 text-blue-600 dark:text-blue-400" />
-              </div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-50 mb-2">
-                需要身份验证
-              </h1>
-              <p className="text-slate-600 dark:text-slate-400">
-                此导航页面设置了访问密码，请输入密码以继续访问
-              </p>
-            </div>
-            <AuthModal isOpen={true} onLogin={handleLogin} />
-          </div>
-        </div>
-      )}
-      
-      {/* 主要内容 - 只有在不需要认证或已认证时显示 */}
-      {(!requiresAuth || authToken) && (
-        <>
+      {/* 主要内容 - 访客模式下也可查看 */}
+      <>
           <AuthModal isOpen={isAuthOpen} onLogin={handleLogin} />
       
       <CategoryAuthModal 
@@ -2170,6 +2147,20 @@ function App() {
                  <span>Fork 项目 v1.7.1</span>
                </a>
             </div>
+            
+            {!authToken && (
+              <div className="mt-2 px-2">
+                <div className="text-xs text-amber-500 bg-amber-50 dark:bg-amber-900/20 p-2 rounded-lg border border-amber-200 dark:border-amber-800">
+                  <div className="flex items-start gap-2">
+                    <Info size={14} className="mt-0.5 flex-shrink-0" />
+                    <div>
+                      <span className="font-medium">访客模式</span>
+                      <p className="mt-1 text-slate-600 dark:text-slate-400">登录后可添加、编辑和同步链接数据</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
         </div>
       </aside>
 
@@ -2743,7 +2734,6 @@ function App() {
             onClose={() => setQrCodeModal({ isOpen: false, url: '', title: '' })}
           />
         </>
-      )}
     </div>
   );
 }
